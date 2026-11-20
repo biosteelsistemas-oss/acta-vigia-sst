@@ -1,0 +1,6 @@
+.env*
+scripts
+node_modules
+dist
+
+.env.supabase
