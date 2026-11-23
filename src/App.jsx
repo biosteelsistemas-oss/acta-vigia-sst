@@ -364,6 +364,12 @@ function Respuestas() {
 
   useEffect(() => { cargar() }, [cargar])
 
+  const filtrados = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase()
+    const votos = (datos?.votos || []).map((voto, index) => ({ ...voto, numero: index + 1 }))
+    return texto ? votos.filter((voto) => `${voto.nombre} ${voto.cedula} ${voto.candidata}`.toLowerCase().includes(texto)) : votos
+  }, [datos, busqueda])
+
   if (!clave) {
     return (
       <section className="tarjeta">
@@ -382,12 +388,6 @@ function Respuestas() {
       </section>
     )
   }
-
-  const filtrados = useMemo(() => {
-    const texto = busqueda.trim().toLowerCase()
-    const votos = (datos?.votos || []).map((voto, index) => ({ ...voto, numero: index + 1 }))
-    return texto ? votos.filter((voto) => `${voto.nombre} ${voto.cedula} ${voto.candidata}`.toLowerCase().includes(texto)) : votos
-  }, [datos, busqueda])
 
   return (
     <section className="tarjeta ancha">
