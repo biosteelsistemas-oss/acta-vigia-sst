@@ -336,24 +336,52 @@ function descargarCsv(votos) {
 }
 
 function Respuestas() {
+  const [clave, setClave] = useState(() => sessionStorage.getItem('clave-vigia') || '')
+  const [claveEscrita, setClaveEscrita] = useState('')
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [cargando, setCargando] = useState(false)
 
   const cargar = useCallback(async () => {
+    if (!clave) return
     setError('')
     setCargando(true)
     try {
-      setDatos(await pedir('/api/respuestas'))
+      setDatos(await pedir('/api/respuestas', { headers: { 'x-clave': clave } }))
+      try { sessionStorage.setItem('clave-vigia', clave) } catch { /* sin almacenamiento */ }
     } catch (e) {
+      if (e.status === 401) {
+        try { sessionStorage.removeItem('clave-vigia') } catch { /* sin almacenamiento */ }
+        setClave('')
+        setDatos(null)
+      }
       setError(e.message)
     } finally {
       setCargando(false)
     }
-  }, [])
+  }, [clave])
 
   useEffect(() => { cargar() }, [cargar])
+
+  if (!clave) {
+    return (
+      <section className="tarjeta">
+        <Titulo icono="respuestas" nivel="h1">Respuestas</Titulo>
+        <form onSubmit={(event) => { event.preventDefault(); setError(''); setClave(claveEscrita.trim()) }}>
+          <label className="campo">
+            <span>Clave de acceso</span>
+            <div className="entrada">
+              <Icono nombre="candado" tamano={18} />
+              <input type="password" value={claveEscrita} onChange={(event) => setClaveEscrita(event.target.value)} required autoComplete="current-password" placeholder="Clave del administrador" />
+            </div>
+          </label>
+          {error && <p className="mensaje error">{error}</p>}
+          <button type="submit" className="boton">Entrar a respuestas</button>
+        </form>
+      </section>
+    )
+  }
 
   const filtrados = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
